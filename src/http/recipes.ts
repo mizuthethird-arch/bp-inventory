@@ -40,7 +40,8 @@ export function registerRecipeRoutes(
     const body = readBody(req, res, input, BODY_MESSAGE);
     if (body === null) return;
     const result = await service.replace(actorOf(req, res, guards.staffCookie), id.data, body);
-    if ('invalid' in result) return refuse(res, 422, 'unknown_item', 'A stock item is not in this venue or is archived');
+    if ('invalid' in result)
+      return refuse(res, 422, 'unknown_item', 'A stock item is not in this venue or is archived');
     res.json(result);
   });
 }

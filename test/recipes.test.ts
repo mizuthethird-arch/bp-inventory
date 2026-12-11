@@ -105,7 +105,10 @@ describe('PUT /api/v1/products/{id}/recipe', () => {
       randomUUID(),
     ]);
     for (const id of [archived, other, randomUUID()]) {
-      const res = await save({ product_name: 'P', lines: [{ variant_id: RACION, stock_item_id: id, quantity_milli: 1 }] });
+      const res = await save({
+        product_name: 'P',
+        lines: [{ variant_id: RACION, stock_item_id: id, quantity_milli: 1 }],
+      });
       expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('unknown_item');
       expectMatchesOpenApi(res, 'inventory', 'putProductsByIdRecipe');
@@ -124,11 +127,30 @@ describe('PUT /api/v1/products/{id}/recipe', () => {
   it.each([
     ['no product name', { lines: [] }],
     ['an empty product name', { product_name: ' ', lines: [] }],
-    ['a zero quantity', { product_name: 'P', lines: [{ variant_id: 'v', stock_item_id: randomUUID(), quantity_milli: 0 }] }],
-    ['a decimal quantity', { product_name: 'P', lines: [{ variant_id: 'v', stock_item_id: randomUUID(), quantity_milli: 1.5 }] }],
+    [
+      'a zero quantity',
+      { product_name: 'P', lines: [{ variant_id: 'v', stock_item_id: randomUUID(), quantity_milli: 0 }] },
+    ],
+    [
+      'a decimal quantity',
+      { product_name: 'P', lines: [{ variant_id: 'v', stock_item_id: randomUUID(), quantity_milli: 1.5 }] },
+    ],
     ['a bad item id', { product_name: 'P', lines: [{ variant_id: 'v', stock_item_id: 'x', quantity_milli: 1 }] }],
-    ['an empty variant', { product_name: 'P', lines: [{ variant_id: '', stock_item_id: randomUUID(), quantity_milli: 1 }] }],
-    ['51 lines', { product_name: 'P', lines: Array.from({ length: 51 }, (_, i) => ({ variant_id: `v${String(i)}`, stock_item_id: randomUUID(), quantity_milli: 1 })) }],
+    [
+      'an empty variant',
+      { product_name: 'P', lines: [{ variant_id: '', stock_item_id: randomUUID(), quantity_milli: 1 }] },
+    ],
+    [
+      '51 lines',
+      {
+        product_name: 'P',
+        lines: Array.from({ length: 51 }, (_, i) => ({
+          variant_id: `v${String(i)}`,
+          stock_item_id: randomUUID(),
+          quantity_milli: 1,
+        })),
+      },
+    ],
     ['an unknown field', { product_name: 'P', lines: [], cost: 1 }],
   ])('refuses %s with 400 validation_error', async (_name, body) => {
     const res = await save(body);
@@ -198,9 +220,14 @@ describe('GET /api/v1/stock used_in', () => {
         { variant_id: RACION, stock_item_id: patata, quantity_milli: 1 },
       ],
     });
-    await save({ product_name: 'Tortilla', lines: [{ variant_id: 'v', stock_item_id: patata, quantity_milli: 1 }] }, tortilla);
+    await save(
+      { product_name: 'Tortilla', lines: [{ variant_id: 'v', stock_item_id: patata, quantity_milli: 1 }] },
+      tortilla,
+    );
     const res = await asStaff(app(), 'get', '/api/v1/stock', adjuster);
-    const usedIn = Object.fromEntries(res.body.items.map((item: { name: string; used_in: string[] }) => [item.name, item.used_in]));
+    const usedIn = Object.fromEntries(
+      res.body.items.map((item: { name: string; used_in: string[] }) => [item.name, item.used_in]),
+    );
     expect(usedIn).toEqual({ 'Patata gallega': ['Pulpo á feira', 'Tortilla'], 'Pulpo cocido': ['Pulpo á feira'] });
   });
 

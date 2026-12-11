@@ -65,7 +65,7 @@ export function testApp(identity: Identity, pool: DbPool): Express {
     counts: createCountsService({ pool }),
     suppliers: createSuppliersService({ pool }),
     recipes: createRecipesService({ pool }),
-  recipes: createRecipesService({ pool }),
+    recipes: createRecipesService({ pool }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',
