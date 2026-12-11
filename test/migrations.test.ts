@@ -42,6 +42,7 @@ describe('migrations', () => {
         'stock_movements',
         'stock_counts',
         'stock_count_lines',
+        'recipe_lines',
       ]),
     );
   });
@@ -86,8 +87,22 @@ describe('migrations', () => {
     expect(primary.map((key) => String(key['Column_name']))).toEqual(['count_id', 'stock_item_id']);
   });
 
-  it('drops the count tables on the way down', async () => {
+  it('keeps one line per variant and stock item of a dish', async () => {
+    const [primary] = await db.pool.query<RowDataPacket[]>("SHOW INDEX FROM recipe_lines WHERE Key_name = 'PRIMARY'");
+    expect(primary.map((key) => String(key['Column_name']))).toEqual(['product_id', 'variant_id', 'stock_item_id']);
+  });
+
+  it('drops recipe_lines on the way down', async () => {
     await migrateDown(db.pool, 1, 'migrations');
+    const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
+    const names = tables.map((row) => String(Object.values(row)[0]));
+    expect(names).not.toContain('recipe_lines');
+    expect(names).toContain('stock_counts');
+    await runMigrations(db.pool, 'migrations');
+  });
+
+  it('drops the count tables on the way down', async () => {
+    await migrateDown(db.pool, 2, 'migrations');
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     const names = tables.map((row) => String(Object.values(row)[0]));
     expect(names).not.toContain('stock_counts');
@@ -97,14 +112,14 @@ describe('migrations', () => {
   });
 
   it('drops stock_movements on the way down', async () => {
-    await migrateDown(db.pool, 2, 'migrations');
+    await migrateDown(db.pool, 3, 'migrations');
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     expect(tables.map((row) => String(Object.values(row)[0]))).not.toContain('stock_movements');
     await runMigrations(db.pool, 'migrations');
   });
 
   it('drops the inventory tables on the way down', async () => {
-    await migrateDown(db.pool, 3, 'migrations');
+    await migrateDown(db.pool, 4, 'migrations');
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     const names = tables.map((row) => String(Object.values(row)[0]));
     expect(names).not.toEqual(expect.arrayContaining(['stock_items']));
@@ -115,7 +130,7 @@ describe('migrations', () => {
 
   it('gives the same schema after up, down and up', async () => {
     const first = await schema();
-    await migrateDown(db.pool, 5, 'migrations');
+    await migrateDown(db.pool, 6, 'migrations');
     expect(await schema()).toEqual([]);
     await runMigrations(db.pool, 'migrations');
     expect(await schema()).toEqual(first);
