@@ -6,6 +6,7 @@ import type { Express } from 'express';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 import { buildApp } from '../src/app.js';
+import { createCountsService } from '../src/application/counts.service.js';
 import { createMovementsService } from '../src/application/movements.service.js';
 import { createStockService } from '../src/application/stock.service.js';
 import { createSuppliersService } from '../src/application/suppliers.service.js';
@@ -60,6 +61,7 @@ export function testApp(identity: Identity, pool: DbPool): Express {
     broker,
     stock: createStockService({ pool }),
     movements: createMovementsService({ pool }),
+    counts: createCountsService({ pool }),
     suppliers: createSuppliersService({ pool }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
@@ -69,7 +71,7 @@ export function testApp(identity: Identity, pool: DbPool): Express {
 }
 
 /** A request with a staff session and a valid CSRF pair. */
-export function asStaff(app: Express, method: 'get' | 'post' | 'patch', path: string, token: string) {
+export function asStaff(app: Express, method: 'get' | 'post' | 'patch' | 'put', path: string, token: string) {
   const agent = request(app);
   return agent[method](path)
     .set('Origin', ORIGIN)
