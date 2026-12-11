@@ -14,8 +14,8 @@ export interface ShoppingListLine {
 }
 
 export interface ShoppingListLinePatch {
-  quantity_milli?: number;
-  bought?: boolean;
+  quantity_milli?: number | undefined;
+  bought?: boolean | undefined;
 }
 
 const ON_THE_LIST = 'i.tracking = 1 AND i.archived_at IS NULL AND i.on_hand_milli < i.min_level_milli';

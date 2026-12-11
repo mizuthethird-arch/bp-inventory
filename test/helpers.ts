@@ -105,7 +105,9 @@ export async function startOps() {
       if (req.method === 'POST') {
         created.push({ body: JSON.parse(raw) as unknown, cookie: req.headers.cookie });
         res.statusCode = 201;
-        return res.end(JSON.stringify({ token: `tok-${String(created.length)}`, expires_at: '2026-12-18T10:00:00.000Z' }));
+        return res.end(
+          JSON.stringify({ token: `tok-${String(created.length)}`, expires_at: '2026-12-18T10:00:00.000Z' }),
+        );
       }
       const token = decodeURIComponent(String(req.url).split('/').pop() ?? '');
       reads.push(token);

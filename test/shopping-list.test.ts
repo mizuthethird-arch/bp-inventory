@@ -204,7 +204,12 @@ describe('POST /api/v1/shopping-list/share', () => {
     const res = await share();
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('share_failed');
-    const down = await asStaff(testApp(identity, db.pool, 'http://127.0.0.1:9'), 'post', '/api/v1/shopping-list/share', manager);
+    const down = await asStaff(
+      testApp(identity, db.pool, 'http://127.0.0.1:9'),
+      'post',
+      '/api/v1/shopping-list/share',
+      manager,
+    );
     expect(down.status).toBe(502);
   });
 

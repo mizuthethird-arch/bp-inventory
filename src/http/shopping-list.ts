@@ -52,4 +52,3 @@ export function registerShoppingListRoutes(
     res.json({ lines });
   });
 }
-
