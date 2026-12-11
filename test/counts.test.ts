@@ -141,7 +141,11 @@ describe('PUT /api/v1/stock/counts/{id}/lines', () => {
   it('refuses bad lines, an item outside the count, an unknown count and a closed one', async () => {
     const pulpo = await addItem('Pulpo');
     const id = String((await start()).body.id);
-    for (const lines of [[], [{ stock_item_id: pulpo, counted_milli: -1 }], [{ stock_item_id: 'x', counted_milli: 1 }]]) {
+    for (const lines of [
+      [],
+      [{ stock_item_id: pulpo, counted_milli: -1 }],
+      [{ stock_item_id: 'x', counted_milli: 1 }],
+    ]) {
       const bad = await fill(id, lines);
       expect(bad.status).toBe(400);
       expect(bad.body.error.code).toBe('validation_error');
@@ -240,6 +244,7 @@ describe('POST /api/v1/stock/counts/{id}/close', () => {
     const bad = await close(id, { skip_uncounted: 'yes' });
     expect(bad.status).toBe(400);
     expect((await close(randomUUID())).status).toBe(404);
+    expect((await close('not-an-id')).status).toBe(404);
     await close(id, { skip_uncounted: true });
     const again = await close(id, { skip_uncounted: true });
     expect(again.status).toBe(409);

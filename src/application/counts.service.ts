@@ -17,9 +17,7 @@ import { insertMovement } from '../infrastructure/stock-movements.repository.js'
 import { audit, outboxOf, type Actor } from './actor.js';
 
 export type CountRefusal =
-  | { missing: true }
-  | { conflict: 'count_open' | 'count_closed' }
-  | { unprocessable: 'unknown_line' | 'lines_missing' };
+  { missing: true } | { conflict: 'count_open' | 'count_closed' } | { unprocessable: 'unknown_line' | 'lines_missing' };
 
 export interface CountedLine {
   stock_item_id: string;

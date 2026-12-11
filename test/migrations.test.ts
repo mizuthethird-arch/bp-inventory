@@ -80,7 +80,9 @@ describe('migrations', () => {
       return keys.map((key) => String(key['Column_name']));
     };
     expect(await unique('stock_counts')).toEqual(['open_venue_id']);
-    const [primary] = await db.pool.query<RowDataPacket[]>("SHOW INDEX FROM stock_count_lines WHERE Key_name = 'PRIMARY'");
+    const [primary] = await db.pool.query<RowDataPacket[]>(
+      "SHOW INDEX FROM stock_count_lines WHERE Key_name = 'PRIMARY'",
+    );
     expect(primary.map((key) => String(key['Column_name']))).toEqual(['count_id', 'stock_item_id']);
   });
 
