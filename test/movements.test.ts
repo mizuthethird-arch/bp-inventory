@@ -43,9 +43,10 @@ const move = (body: object, token = adjuster, key: string = randomUUID()) =>
 const history = (query = '', token = adjuster) => asStaff(app(), 'get', `/api/v1/stock/movements${query}`, token);
 
 async function events(type: string): Promise<Record<string, unknown>[]> {
-  const [rows] = await db.pool.query<RowDataPacket[]>('SELECT payload FROM outbox WHERE type = ? ORDER BY occurred_at', [
-    type,
-  ]);
+  const [rows] = await db.pool.query<RowDataPacket[]>(
+    'SELECT payload FROM outbox WHERE type = ? ORDER BY occurred_at',
+    [type],
+  );
   return rows.map((row) => (typeof row['payload'] === 'string' ? JSON.parse(row['payload']) : row['payload']));
 }
 
@@ -65,7 +66,9 @@ describe('POST /api/v1/stock/movements', () => {
       staff_name: 'Uxía Test',
     });
     expect(res.body.item).toMatchObject({ id, on_hand_milli: 3_000_000, below_min: false });
-    const [entry] = await events('audit.entry').then((all) => all.filter((e) => JSON.stringify(e).includes('movement')));
+    const [entry] = await events('audit.entry').then((all) =>
+      all.filter((e) => JSON.stringify(e).includes('movement')),
+    );
     expect(entry).toMatchObject({ data: { action: 'inventory.movement_recorded', entity: 'stock_movement' } });
   });
 

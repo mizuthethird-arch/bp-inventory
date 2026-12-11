@@ -73,7 +73,8 @@ export function registerMovementRoutes(
       if (!body.success) throw new AppError('validation_error', BODY_MESSAGE);
       const actor = actorOf(req, req.res as Response, guards.staffCookie);
       const result = await service.record(tx, actor, body.data as NewMovement);
-      if ('missing' in result) return { status: 404, body: { error: { code: 'not_found', message: 'No such stock item' } } };
+      if ('missing' in result)
+        return { status: 404, body: { error: { code: 'not_found', message: 'No such stock item' } } };
       if ('conflict' in result) {
         const message = result.conflict === 'item_archived' ? 'The item is archived' : 'The item does not track stock';
         return { status: 409, body: { error: { code: result.conflict, message } } };

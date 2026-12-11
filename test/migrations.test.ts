@@ -32,7 +32,15 @@ describe('migrations', () => {
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     const names = tables.map((row) => String(Object.values(row)[0]));
     expect(names).toEqual(
-      expect.arrayContaining(['outbox', 'inbox', 'idempotency_keys', 'stock_items', 'suppliers', 'product_names', 'stock_movements']),
+      expect.arrayContaining([
+        'outbox',
+        'inbox',
+        'idempotency_keys',
+        'stock_items',
+        'suppliers',
+        'product_names',
+        'stock_movements',
+      ]),
     );
   });
 
