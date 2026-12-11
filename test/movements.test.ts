@@ -228,7 +228,8 @@ describe('GET /api/v1/stock/movements', () => {
 
   it('filters by Madrid dates, both included', async () => {
     const ids = await seed();
-    await db.pool.query("UPDATE stock_movements SET created_at = '2026-12-09 22:30:00.000' WHERE stock_item_id = ?", [
+    await db.pool.query("UPDATE stock_movements SET created_at = '2026-12-11 10:00:00.000'");
+    await db.pool.query("UPDATE stock_movements SET created_at = '2026-12-09 23:30:00.000' WHERE stock_item_id = ?", [
       ids.pan,
     ]);
     const tenth = await history('?from=2026-12-10&to=2026-12-10');
