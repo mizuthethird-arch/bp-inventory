@@ -9,9 +9,9 @@ export function deltaOf(kind: MovementKind, quantityMilli: number, onHandMilli: 
   return quantityMilli - onHandMilli;
 }
 
-/** True only for the movement that takes the level from the minimum or above to under it. */
+/** True only for the movement that takes the level from the minimum or above to under it; an item without a minimum is never low. */
 export function droppedBelowMin(beforeMilli: number, afterMilli: number, minLevelMilli: number): boolean {
-  return beforeMilli >= minLevelMilli && afterMilli < minLevelMilli;
+  return minLevelMilli > 0 && beforeMilli >= minLevelMilli && afterMilli < minLevelMilli;
 }
 
 /** The instant a calendar day starts in Europe/Madrid, for a date written as YYYY-MM-DD. */
