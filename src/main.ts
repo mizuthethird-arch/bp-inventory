@@ -12,6 +12,7 @@ import { buildApp } from './app.js';
 import { createCountsService } from './application/counts.service.js';
 import { createMovementsService } from './application/movements.service.js';
 import { createStockService } from './application/stock.service.js';
+import { createRecipesService } from './application/recipes.service.js';
 import { createSuppliersService } from './application/suppliers.service.js';
 import { loadInventoryConfig } from './config.js';
 import { consumeProducts } from './consumers/products.js';
@@ -42,6 +43,7 @@ const app = buildApp({
   movements: createMovementsService({ pool }),
   counts: createCountsService({ pool }),
   suppliers: createSuppliersService({ pool }),
+  recipes: createRecipesService({ pool }),
   auth: createAuth({
     jwksUrl: config.JWKS_URL,
     issuer: config.JWT_ISSUER,

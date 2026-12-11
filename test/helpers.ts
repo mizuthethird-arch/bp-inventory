@@ -9,6 +9,7 @@ import { buildApp } from '../src/app.js';
 import { createCountsService } from '../src/application/counts.service.js';
 import { createMovementsService } from '../src/application/movements.service.js';
 import { createStockService } from '../src/application/stock.service.js';
+import { createRecipesService } from '../src/application/recipes.service.js';
 import { createSuppliersService } from '../src/application/suppliers.service.js';
 
 export const ORIGIN = 'https://bp.localhost';
@@ -63,6 +64,8 @@ export function testApp(identity: Identity, pool: DbPool): Express {
     movements: createMovementsService({ pool }),
     counts: createCountsService({ pool }),
     suppliers: createSuppliersService({ pool }),
+    recipes: createRecipesService({ pool }),
+  recipes: createRecipesService({ pool }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',

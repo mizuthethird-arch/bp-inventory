@@ -3,11 +3,13 @@ import type { Express } from 'express';
 import type { Logger } from 'pino';
 import type { CountsService } from './application/counts.service.js';
 import type { MovementsService } from './application/movements.service.js';
+import type { RecipesService } from './application/recipes.service.js';
 import type { StockService } from './application/stock.service.js';
 import type { SuppliersService } from './application/suppliers.service.js';
 import { registerCountRoutes } from './http/counts.js';
 import { createGuards, type GuardDeps } from './http/guards.js';
 import { registerMovementRoutes } from './http/movements.js';
+import { registerRecipeRoutes } from './http/recipes.js';
 import { registerStockRoutes } from './http/stock.js';
 import { registerSupplierRoutes } from './http/suppliers.js';
 
@@ -20,9 +22,10 @@ export interface AppDeps extends GuardDeps {
   movements: MovementsService;
   counts: CountsService;
   suppliers: SuppliersService;
+  recipes: RecipesService;
 }
 
-/** Builds bp-inventory: the health routes of service-kit (/readyz checks MySQL and RabbitMQ), stock items, movements, counts and suppliers. */
+/** Builds bp-inventory: the health routes of service-kit (/readyz checks MySQL and RabbitMQ), stock items, movements, counts, suppliers and recipes. */
 export function buildApp(deps: AppDeps): Express {
   const guards = createGuards(deps);
   return createService({
@@ -35,6 +38,7 @@ export function buildApp(deps: AppDeps): Express {
       registerMovementRoutes(app, { service: deps.movements, guards, pool: deps.pool });
       registerCountRoutes(app, { service: deps.counts, guards });
       registerSupplierRoutes(app, { service: deps.suppliers, guards });
+      registerRecipeRoutes(app, { service: deps.recipes, guards });
     },
   });
 }
