@@ -56,7 +56,9 @@ describe('migrations', () => {
     expect(types['on_hand_milli']).toBe('bigint');
     expect(types['min_level_milli']).toBe('bigint');
     expect(types['unit']).toBe("enum('g','ml','unit')");
-    const [keys] = await db.pool.query<RowDataPacket[]>("SHOW INDEX FROM stock_items WHERE Non_unique = 0 AND Key_name <> 'PRIMARY'");
+    const [keys] = await db.pool.query<RowDataPacket[]>(
+      "SHOW INDEX FROM stock_items WHERE Non_unique = 0 AND Key_name <> 'PRIMARY'",
+    );
     expect(keys.map((key) => String(key['Column_name']))).toEqual(['venue_id', 'name']);
   });
 

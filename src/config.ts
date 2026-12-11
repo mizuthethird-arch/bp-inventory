@@ -6,6 +6,7 @@ export function loadInventoryConfig(source: EnvSource = process.env) {
   return loadConfig(
     {
       VALKEY_URL: z.url(),
+      CATALOG_URL: z.url(),
       JWKS_URL: z.url(),
       JWT_ISSUER: z.string().min(1),
       STAFF_COOKIE: z.string().min(1).default('__Host-bp_s_at'),

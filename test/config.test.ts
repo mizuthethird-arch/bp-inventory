@@ -9,6 +9,7 @@ const base = {
   DB_PASSWORD: 'secret',
   RABBITMQ_URL: 'amqp://inventory:inventory@rabbitmq:5672/bp',
   VALKEY_URL: 'redis://valkey:6379',
+  CATALOG_URL: 'http://catalog:3000',
   JWKS_URL: 'http://identity:3000/.well-known/jwks.json',
   JWT_ISSUER: 'https://identity.barpraza.test',
   CSRF_ALLOWED_ORIGINS: 'https://bp.localhost, https://admin.localhost',

@@ -73,7 +73,13 @@ describe('POST /api/v1/stock/items', () => {
 
   it('takes a supplier of the venue and tracking off', async () => {
     const supplierId = await addSupplier();
-    const res = await create({ name: 'Servilletas', unit: 'unit', min_level_milli: 0, tracking: false, supplier_id: supplierId });
+    const res = await create({
+      name: 'Servilletas',
+      unit: 'unit',
+      min_level_milli: 0,
+      tracking: false,
+      supplier_id: supplierId,
+    });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ supplier_id: supplierId, tracking: false, below_min: false });
   });

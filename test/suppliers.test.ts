@@ -85,6 +85,15 @@ describe('POST /api/v1/suppliers', () => {
   });
 });
 
+it('refuses a write without an Origin header', async () => {
+  const res = await request(app())
+    .post('/api/v1/suppliers')
+    .set('X-CSRF-Token', 'x')
+    .set('Cookie', `__Host-bp_s_at=${manager}; __Host-bp_csrf=x`)
+    .send(full);
+  expect(res.status).toBe(403);
+});
+
 describe('GET /api/v1/suppliers', () => {
   it('lists the suppliers of the venue by name', async () => {
     await add({ name: 'Panadería' });
