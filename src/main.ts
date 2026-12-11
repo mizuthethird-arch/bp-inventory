@@ -13,10 +13,12 @@ import { createCountsService } from './application/counts.service.js';
 import { createMovementsService } from './application/movements.service.js';
 import { createStockService } from './application/stock.service.js';
 import { createRecipesService } from './application/recipes.service.js';
+import { createShoppingListService } from './application/shopping-list.service.js';
 import { createSuppliersService } from './application/suppliers.service.js';
 import { loadInventoryConfig } from './config.js';
 import { consumeProducts } from './consumers/products.js';
 import { createCatalogClient } from './infrastructure/catalog-client.js';
+import { createOpsClient } from './infrastructure/ops-client.js';
 
 const config = loadInventoryConfig();
 const logger = createLogger(config.LOG_LEVEL);
@@ -44,6 +46,7 @@ const app = buildApp({
   counts: createCountsService({ pool }),
   suppliers: createSuppliersService({ pool }),
   recipes: createRecipesService({ pool }),
+  shoppingList: createShoppingListService({ pool, ops: createOpsClient({ opsUrl: config.OPS_URL }) }),
   auth: createAuth({
     jwksUrl: config.JWKS_URL,
     issuer: config.JWT_ISSUER,
