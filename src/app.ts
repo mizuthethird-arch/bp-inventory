@@ -1,15 +1,32 @@
 import { createService, pingBroker, pingDb, type Broker, type DbPool } from '@barpraza/service-kit';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
-import { registerRoutes } from './http/routes.js';
+import type { StockService } from './application/stock.service.js';
+import type { SuppliersService } from './application/suppliers.service.js';
+import { createGuards, type GuardDeps } from './http/guards.js';
+import { registerStockRoutes } from './http/stock.js';
+import { registerSupplierRoutes } from './http/suppliers.js';
 
-/** Builds the Express app of the service: health routes from service-kit (/readyz checks MySQL and RabbitMQ) plus the service routes. */
-export function buildApp(serviceName: string, pool: DbPool, logger: Logger, broker: Broker): Express {
+export interface AppDeps extends GuardDeps {
+  serviceName: string;
+  pool: DbPool;
+  logger: Logger;
+  broker: Broker;
+  stock: StockService;
+  suppliers: SuppliersService;
+}
+
+/** Builds bp-inventory: the health routes of service-kit (/readyz checks MySQL and RabbitMQ), stock items and suppliers. */
+export function buildApp(deps: AppDeps): Express {
+  const guards = createGuards(deps);
   return createService({
-    serviceName,
-    logger,
-    ping: () => pingDb(pool),
-    pingBroker: () => pingBroker(broker),
-    routes: registerRoutes(pool),
+    serviceName: deps.serviceName,
+    logger: deps.logger,
+    ping: () => pingDb(deps.pool),
+    pingBroker: () => pingBroker(deps.broker),
+    routes: (app) => {
+      registerStockRoutes(app, { service: deps.stock, guards });
+      registerSupplierRoutes(app, { service: deps.suppliers, guards });
+    },
   });
 }

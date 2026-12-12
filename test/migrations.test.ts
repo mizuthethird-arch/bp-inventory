@@ -31,7 +31,9 @@ describe('migrations', () => {
     await runMigrations(db.pool, 'migrations');
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     const names = tables.map((row) => String(Object.values(row)[0]));
-    expect(names).toEqual(expect.arrayContaining(['outbox', 'inbox', 'idempotency_keys']));
+    expect(names).toEqual(
+      expect.arrayContaining(['outbox', 'inbox', 'idempotency_keys', 'stock_items', 'suppliers', 'product_names']),
+    );
   });
 
   it('gives outbox and inbox the columns that service-kit reads and writes', async () => {
@@ -48,9 +50,31 @@ describe('migrations', () => {
     expect(rows.map((row) => String(row['Field']))).toEqual(['key', 'scope', 'request_hash', 'response', 'expires_at']);
   });
 
+  it('keeps quantities in thousandths as whole numbers and one name per venue', async () => {
+    const [rows] = await db.pool.query<RowDataPacket[]>('SHOW COLUMNS FROM stock_items');
+    const types = Object.fromEntries(rows.map((row) => [String(row['Field']), String(row['Type'])]));
+    expect(types['on_hand_milli']).toBe('bigint');
+    expect(types['min_level_milli']).toBe('bigint');
+    expect(types['unit']).toBe("enum('g','ml','unit')");
+    const [keys] = await db.pool.query<RowDataPacket[]>(
+      "SHOW INDEX FROM stock_items WHERE Non_unique = 0 AND Key_name <> 'PRIMARY'",
+    );
+    expect(keys.map((key) => String(key['Column_name']))).toEqual(['venue_id', 'name']);
+  });
+
+  it('drops the inventory tables on the way down', async () => {
+    await migrateDown(db.pool, 1, 'migrations');
+    const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
+    const names = tables.map((row) => String(Object.values(row)[0]));
+    expect(names).not.toEqual(expect.arrayContaining(['stock_items']));
+    expect(names).not.toContain('suppliers');
+    expect(names).not.toContain('product_names');
+    await runMigrations(db.pool, 'migrations');
+  });
+
   it('gives the same schema after up, down and up', async () => {
     const first = await schema();
-    await migrateDown(db.pool, 2, 'migrations');
+    await migrateDown(db.pool, 3, 'migrations');
     expect(await schema()).toEqual([]);
     await runMigrations(db.pool, 'migrations');
     expect(await schema()).toEqual(first);
