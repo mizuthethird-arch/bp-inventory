@@ -11,6 +11,7 @@ import {
   type StockItem,
   type StockItemData,
 } from '../infrastructure/stock-items.repository.js';
+import { hasMovements } from '../infrastructure/stock-movements.repository.js';
 import { readSupplier } from '../infrastructure/suppliers.repository.js';
 import { audit, type Actor } from './actor.js';
 
@@ -88,7 +89,11 @@ export function createStockService(deps: { pool: DbPool }): StockService {
       return withTransaction(pool, async (tx) => {
         const before = await readStockItem(tx, actor.venueId, id, true);
         if (before === null) return null;
-        if (input.unit !== undefined && input.unit !== before.unit && !canChangeUnit(before.on_hand_milli)) {
+        if (
+          input.unit !== undefined &&
+          input.unit !== before.unit &&
+          !canChangeUnit(before.on_hand_milli, await hasMovements(tx, id))
+        ) {
           return { conflict: 'unit_locked' } as const;
         }
         if (!(await supplierExists(tx, actor.venueId, input.supplier_id))) return unknownSupplier;

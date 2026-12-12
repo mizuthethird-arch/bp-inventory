@@ -9,6 +9,7 @@ import {
 } from '@barpraza/service-kit';
 import { Redis } from 'ioredis';
 import { buildApp } from './app.js';
+import { createMovementsService } from './application/movements.service.js';
 import { createStockService } from './application/stock.service.js';
 import { createSuppliersService } from './application/suppliers.service.js';
 import { loadInventoryConfig } from './config.js';
@@ -37,6 +38,7 @@ const app = buildApp({
   logger,
   broker,
   stock: createStockService({ pool }),
+  movements: createMovementsService({ pool }),
   suppliers: createSuppliersService({ pool }),
   auth: createAuth({
     jwksUrl: config.JWKS_URL,

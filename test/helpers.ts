@@ -6,6 +6,7 @@ import type { Express } from 'express';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 import { buildApp } from '../src/app.js';
+import { createMovementsService } from '../src/application/movements.service.js';
 import { createStockService } from '../src/application/stock.service.js';
 import { createSuppliersService } from '../src/application/suppliers.service.js';
 
@@ -58,6 +59,7 @@ export function testApp(identity: Identity, pool: DbPool): Express {
     logger: createLogger('silent'),
     broker,
     stock: createStockService({ pool }),
+    movements: createMovementsService({ pool }),
     suppliers: createSuppliersService({ pool }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',

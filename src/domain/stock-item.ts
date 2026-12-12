@@ -10,7 +10,7 @@ export function isBelowMin(onHandMilli: number, minLevelMilli: number): boolean 
   return onHandMilli < minLevelMilli;
 }
 
-/** The unit can change only while nothing is on hand, so no quantity is read in the wrong unit. */
-export function canChangeUnit(onHandMilli: number): boolean {
-  return onHandMilli === 0;
+/** The unit can change only while nothing is on hand and no movement exists, so no quantity is read in the wrong unit. */
+export function canChangeUnit(onHandMilli: number, hasMovements: boolean): boolean {
+  return onHandMilli === 0 && !hasMovements;
 }
