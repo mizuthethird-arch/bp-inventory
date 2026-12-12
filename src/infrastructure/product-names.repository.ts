@@ -11,3 +11,12 @@ export async function saveProductName(db: Db, venueId: string, productId: string
     [productId, venueId, name],
   );
 }
+
+/** Keeps a dish name only when inventory has none yet, so the name from the catalog wins. */
+export async function keepProductName(db: Db, venueId: string, productId: string, name: string): Promise<void> {
+  await db.query('INSERT IGNORE INTO product_names (product_id, venue_id, name) VALUES (?, ?, ?)', [
+    productId,
+    venueId,
+    name,
+  ]);
+}

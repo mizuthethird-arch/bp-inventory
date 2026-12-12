@@ -12,6 +12,7 @@ import {
   type StockItemData,
 } from '../infrastructure/stock-items.repository.js';
 import { hasMovements } from '../infrastructure/stock-movements.repository.js';
+import { readUsedIn } from '../infrastructure/recipes.repository.js';
 import { readSupplier } from '../infrastructure/suppliers.repository.js';
 import { audit, type Actor } from './actor.js';
 
@@ -63,8 +64,10 @@ export function createStockService(deps: { pool: DbPool }): StockService {
   const { pool } = deps;
 
   return {
-    list(venueId) {
-      return listStockItems(pool, venueId);
+    async list(venueId) {
+      const items = await listStockItems(pool, venueId);
+      const usedIn = await readUsedIn(pool, venueId);
+      return items.map((item) => ({ ...item, used_in: usedIn.get(item.id) ?? [] }));
     },
 
     create(actor, input) {
