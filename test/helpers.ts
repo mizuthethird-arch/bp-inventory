@@ -10,7 +10,9 @@ import { createCountsService } from '../src/application/counts.service.js';
 import { createMovementsService } from '../src/application/movements.service.js';
 import { createStockService } from '../src/application/stock.service.js';
 import { createRecipesService } from '../src/application/recipes.service.js';
+import { createShoppingListService } from '../src/application/shopping-list.service.js';
 import { createSuppliersService } from '../src/application/suppliers.service.js';
+import { createOpsClient } from '../src/infrastructure/ops-client.js';
 
 export const ORIGIN = 'https://bp.localhost';
 export const CSRF = 'inventory-csrf';
@@ -54,7 +56,7 @@ export async function startIdentity() {
 export type Identity = Awaited<ReturnType<typeof startIdentity>>;
 
 /** The app under test, wired like main.ts. */
-export function testApp(identity: Identity, pool: DbPool): Express {
+export function testApp(identity: Identity, pool: DbPool, opsUrl = 'http://127.0.0.1:9'): Express {
   return buildApp({
     serviceName: 'bp-inventory',
     pool,
@@ -65,7 +67,7 @@ export function testApp(identity: Identity, pool: DbPool): Express {
     counts: createCountsService({ pool }),
     suppliers: createSuppliersService({ pool }),
     recipes: createRecipesService({ pool }),
-    recipes: createRecipesService({ pool }),
+    shoppingList: createShoppingListService({ pool, ops: createOpsClient({ opsUrl }) }),
     auth: identity.auth,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',
@@ -81,3 +83,63 @@ export function asStaff(app: Express, method: 'get' | 'post' | 'patch' | 'put', 
     .set('X-CSRF-Token', CSRF)
     .set('Cookie', `__Host-bp_s_at=${token}; __Host-bp_csrf=${CSRF}`);
 }
+
+type SharedRef = { kind: string; ref_id: string } | 'expired';
+
+/** A fake bp-ops for share links: records the links asked for and answers the ones put in links. */
+export async function startOps() {
+  const links = new Map<string, SharedRef>();
+  const created: { body: unknown; cookie: string | undefined }[] = [];
+  const reads: string[] = [];
+  let fail = false;
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
+    req.on('end', () => {
+      res.setHeader('content-type', 'application/json');
+      if (fail) {
+        fail = false;
+        res.statusCode = 500;
+        return res.end('{}');
+      }
+      if (req.method === 'POST') {
+        created.push({ body: JSON.parse(raw) as unknown, cookie: req.headers.cookie });
+        res.statusCode = 201;
+        return res.end(
+          JSON.stringify({ token: `tok-${String(created.length)}`, expires_at: '2026-12-18T10:00:00.000Z' }),
+        );
+      }
+      const token = decodeURIComponent(String(req.url).split('/').pop() ?? '');
+      reads.push(token);
+      const found = links.get(token);
+      if (found === undefined) {
+        res.statusCode = 404;
+        return res.end(JSON.stringify({ error: { code: 'not_found', message: 'Link not found' } }));
+      }
+      if (found === 'expired') {
+        res.statusCode = 410;
+        return res.end(JSON.stringify({ error: { code: 'link_expired', message: 'This link has expired' } }));
+      }
+      res.end(JSON.stringify(found));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`,
+    links,
+    created,
+    reads,
+    failNext: () => {
+      fail = true;
+    },
+    reset: () => {
+      links.clear();
+      created.length = 0;
+      reads.length = 0;
+      fail = false;
+    },
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+export type Ops = Awaited<ReturnType<typeof startOps>>;
