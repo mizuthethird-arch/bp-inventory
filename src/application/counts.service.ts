@@ -15,6 +15,7 @@ import {
 import { listStockItems, readStockItem, type StockItem } from '../infrastructure/stock-items.repository.js';
 import { insertMovement } from '../infrastructure/stock-movements.repository.js';
 import { audit, outboxOf, type Actor } from './actor.js';
+import { announceAvailability } from './availability.js';
 
 export type CountRefusal =
   { missing: true } | { conflict: 'count_open' | 'count_closed' } | { unprocessable: 'unknown_line' | 'lines_missing' };
@@ -55,6 +56,7 @@ async function adjust(tx: PoolConnection, actor: Actor, stockItemId: string, del
       min_level: String(item.min_level_milli),
     });
   }
+  await announceAvailability(tx, actor.venueId, item.id, item.on_hand_milli, after);
 }
 
 /** Full counts ("Hacer recuento"): one open count per venue, filled in batches and closed into count movements. */

@@ -10,6 +10,7 @@ import {
 import { Redis } from 'ioredis';
 import { buildApp } from './app.js';
 import { createCountsService } from './application/counts.service.js';
+import { createOrderStock } from './application/order-stock.service.js';
 import { createMovementsService } from './application/movements.service.js';
 import { createStockService } from './application/stock.service.js';
 import { createRecipesService } from './application/recipes.service.js';
@@ -32,6 +33,7 @@ const catalog = createCatalogClient({ catalogUrl: config.CATALOG_URL });
 const products = await consumeProducts({
   broker,
   pool,
+  orderStock: createOrderStock(),
   readProductName: (id) => catalog.readProductName(id),
   onError: (error) => logger.error({ err: error }, 'product.updated failed'),
 });

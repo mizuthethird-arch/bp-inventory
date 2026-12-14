@@ -1,9 +1,14 @@
-export type MovementKind = 'in' | 'waste' | 'count';
+export type EnteredKind = 'in' | 'waste' | 'count';
 
-export const MOVEMENT_KINDS: readonly MovementKind[] = ['in', 'waste', 'count'];
+export type MovementKind = EnteredKind | 'sale' | 'return';
+
+/** The kinds staff can enter; sale and return are written by orders. */
+export const ENTERED_KINDS: readonly EnteredKind[] = ['in', 'waste', 'count'];
+
+export const MOVEMENT_KINDS: readonly MovementKind[] = [...ENTERED_KINDS, 'sale', 'return'];
 
 /** The change of the level: in adds, waste takes away, count sets the level to the counted quantity. */
-export function deltaOf(kind: MovementKind, quantityMilli: number, onHandMilli: number): number {
+export function deltaOf(kind: EnteredKind, quantityMilli: number, onHandMilli: number): number {
   if (kind === 'in') return quantityMilli;
   if (kind === 'waste') return -quantityMilli;
   return quantityMilli - onHandMilli;
