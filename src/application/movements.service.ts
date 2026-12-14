@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DbPool } from '@barpraza/service-kit';
 import type { PoolConnection } from 'mysql2/promise';
-import { deltaOf, droppedBelowMin, type MovementKind } from '../domain/stock-movement.js';
+import { deltaOf, droppedBelowMin, type EnteredKind } from '../domain/stock-movement.js';
 import { readStockItem, type StockItem } from '../infrastructure/stock-items.repository.js';
 import {
   insertMovement,
@@ -12,10 +12,11 @@ import {
   type StockMovement,
 } from '../infrastructure/stock-movements.repository.js';
 import { audit, outboxOf, type Actor } from './actor.js';
+import { announceAvailability } from './availability.js';
 
 export interface NewMovement {
   stock_item_id: string;
-  kind: MovementKind;
+  kind: EnteredKind;
   quantity_milli: number;
   note: string | null;
 }
@@ -70,6 +71,7 @@ export function createMovementsService(deps: { pool: DbPool }): MovementsService
           min_level: String(after.min_level_milli),
         });
       }
+      await announceAvailability(tx, actor.venueId, item.id, item.on_hand_milli, after.on_hand_milli);
       await audit(tx, actor, {
         action: 'inventory.movement_recorded',
         entity: 'stock_movement',

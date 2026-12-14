@@ -3,13 +3,13 @@ import type { Express, Response } from 'express';
 import { z } from 'zod';
 import type { MovementsService, NewMovement } from '../application/movements.service.js';
 import { MAX_MILLI } from '../domain/stock-item.js';
-import { madridDayStart, MOVEMENT_KINDS } from '../domain/stock-movement.js';
+import { ENTERED_KINDS, madridDayStart, MOVEMENT_KINDS } from '../domain/stock-movement.js';
 import type { MovementFilter } from '../infrastructure/stock-movements.repository.js';
 import { actorOf } from './actor.js';
 import { refuse } from './body.js';
 import type { Guards } from './guards.js';
 
-const kind = z.enum(MOVEMENT_KINDS);
+const kind = z.enum(ENTERED_KINDS);
 const input = z
   .strictObject({
     stock_item_id: z.uuid(),
@@ -23,7 +23,7 @@ const BODY_MESSAGE = `stock_item_id is an item id, kind is in, waste or count, q
 const day = z.iso.date();
 const query = z.object({
   stock_item_id: z.uuid().optional(),
-  kind: kind.optional(),
+  kind: z.enum(MOVEMENT_KINDS).optional(),
   from: day.optional(),
   to: day.optional(),
   cursor: z.string().optional(),

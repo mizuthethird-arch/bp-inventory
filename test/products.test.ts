@@ -11,6 +11,7 @@ import {
 } from '@barpraza/testing';
 import type { RowDataPacket } from 'mysql2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createOrderStock } from '../src/application/order-stock.service.js';
 import { consumeProducts } from '../src/consumers/products.js';
 import { createCatalogClient } from '../src/infrastructure/catalog-client.js';
 import { saveProductName } from '../src/infrastructure/product-names.repository.js';
@@ -101,6 +102,7 @@ describe('product.updated', () => {
     const consumer = await consumeProducts({
       broker,
       pool: db.pool,
+      orderStock: createOrderStock(),
       readProductName: (id) => client().readProductName(id),
       onError,
     });
