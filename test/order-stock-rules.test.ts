@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  crossedDown,
-  crossedUp,
-  missingVariants,
-  needsOf,
-  type RecipeRow,
-} from '../src/domain/order-stock.js';
+import { crossedDown, crossedUp, missingVariants, needsOf, type RecipeRow } from '../src/domain/order-stock.js';
 
 const recipe: RecipeRow[] = [
   { variant_id: 'v1', stock_item_id: 'pulpo', quantity_milli: 250_000 },

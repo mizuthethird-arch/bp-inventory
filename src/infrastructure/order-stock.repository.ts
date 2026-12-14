@@ -33,7 +33,11 @@ export async function recipeOfItem(db: Db, venueId: string, itemId: string): Pro
 }
 
 /** The levels of the tracked items among the given ones, locked in id order until the transaction ends. */
-export async function lockTrackedLevels(db: Db, venueId: string, itemIds: string[]): Promise<Map<string, TrackedLevel>> {
+export async function lockTrackedLevels(
+  db: Db,
+  venueId: string,
+  itemIds: string[],
+): Promise<Map<string, TrackedLevel>> {
   if (itemIds.length === 0) return new Map();
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT id, on_hand_milli, min_level_milli FROM stock_items
@@ -64,7 +68,13 @@ export async function hasOrderStock(db: Db, orderId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export async function saveOrderStock(db: Db, venueId: string, orderId: string, itemId: string, quantityMilli: number): Promise<void> {
+export async function saveOrderStock(
+  db: Db,
+  venueId: string,
+  orderId: string,
+  itemId: string,
+  quantityMilli: number,
+): Promise<void> {
   await db.query('INSERT INTO order_stock (order_id, stock_item_id, venue_id, quantity_milli) VALUES (?, ?, ?, ?)', [
     orderId,
     itemId,

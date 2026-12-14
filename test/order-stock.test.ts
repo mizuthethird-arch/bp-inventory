@@ -10,6 +10,7 @@ import {
 } from '@barpraza/testing';
 import type { RowDataPacket } from 'mysql2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { announceAvailability } from '../src/application/availability.js';
 import { createOrderStock } from '../src/application/order-stock.service.js';
 import { consumeProducts } from '../src/consumers/products.js';
 
@@ -76,7 +77,10 @@ async function level(id: string): Promise<number> {
 }
 
 async function events(type: string): Promise<Record<string, unknown>[]> {
-  const [rows] = await db.pool.query<RowDataPacket[]>('SELECT payload FROM outbox WHERE type = ? ORDER BY occurred_at', [type]);
+  const [rows] = await db.pool.query<RowDataPacket[]>(
+    'SELECT payload FROM outbox WHERE type = ? ORDER BY occurred_at',
+    [type],
+  );
   return rows.map((row) => {
     const payload = typeof row['payload'] === 'string' ? JSON.parse(row['payload']) : row['payload'];
     return (payload as { data: Record<string, unknown> }).data;
@@ -84,7 +88,9 @@ async function events(type: string): Promise<Record<string, unknown>[]> {
 }
 
 async function movements(): Promise<{ kind: string; delta: number }[]> {
-  const [rows] = await db.pool.query<RowDataPacket[]>('SELECT kind, delta_milli FROM stock_movements ORDER BY created_at, id');
+  const [rows] = await db.pool.query<RowDataPacket[]>(
+    'SELECT kind, delta_milli FROM stock_movements ORDER BY created_at, id',
+  );
   return rows.map((row) => ({ kind: String(row['kind']), delta: Number(row['delta_milli']) }));
 }
 
@@ -166,6 +172,28 @@ describe('releasing the stock of an order', () => {
   });
 });
 
+describe('announcing a change of level', () => {
+  const announce = (before: number, after: number) =>
+    withTransaction(db.pool, (tx) => announceAvailability(tx, VENUE, PULPO, before, after));
+
+  it('says nothing when the level did not change or crossed no recipe', async () => {
+    await announce(10, 10);
+    await announce(10, 20);
+    await announce(20, 10);
+    expect(await events('stock.depleted')).toEqual([]);
+    expect(await events('stock.restored')).toEqual([]);
+  });
+});
+
+describe('releasing an order whose item is no longer tracked', () => {
+  it('keeps the item as it is', async () => {
+    await reserve('order-1', [{ variant_id: RACION, qty: 1 }]);
+    await db.pool.query('UPDATE stock_items SET tracking = 0 WHERE id = ?', [PULPO]);
+    await release('order-1');
+    expect(await level(PULPO)).toBe(250_000);
+  });
+});
+
 describe('inventory.reserve_stock and inventory.release_stock', () => {
   it('are read from the broker and answered with stock.reserved', async () => {
     const onError = vi.fn();
@@ -180,7 +208,10 @@ describe('inventory.reserve_stock and inventory.release_stock', () => {
     const ordering = createOutbox({ producer: 'ordering', venueId: VENUE });
     const orderId = randomUUID();
     await withTransaction(db.pool, async (tx) => {
-      await ordering.enqueue(tx, 'inventory.reserve_stock', { order_id: orderId, lines: [{ variant_id: RACION, qty: 1 }] });
+      await ordering.enqueue(tx, 'inventory.reserve_stock', {
+        order_id: orderId,
+        lines: [{ variant_id: RACION, qty: 1 }],
+      });
     });
     const relay = createRelay({ pool: db.pool, broker, onError });
     relay.start();

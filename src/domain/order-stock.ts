@@ -32,7 +32,9 @@ export function missingVariants(lines: OrderLine[], recipe: RecipeRow[], onHand:
 }
 
 const variantsOf = (recipe: RecipeRow[], itemId: string, test: (quantity: number) => boolean): string[] => [
-  ...new Set(recipe.filter((row) => row.stock_item_id === itemId && test(row.quantity_milli)).map((row) => row.variant_id)),
+  ...new Set(
+    recipe.filter((row) => row.stock_item_id === itemId && test(row.quantity_milli)).map((row) => row.variant_id),
+  ),
 ];
 
 /** The variants of the item that could be made at the old level and cannot at the new one. */

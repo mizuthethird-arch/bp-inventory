@@ -16,11 +16,13 @@ export async function announceAvailability(
   const outbox = outboxOf(venueId);
   if (after < before) {
     const variantIds = crossedDown(recipe, itemId, before, after);
-    if (variantIds.length > 0) await outbox.enqueue(tx, 'stock.depleted', { stock_item_id: itemId, variant_ids: variantIds });
+    if (variantIds.length > 0)
+      await outbox.enqueue(tx, 'stock.depleted', { stock_item_id: itemId, variant_ids: variantIds });
     return;
   }
   const candidates = crossedUp(recipe, itemId, before, after);
   const lacking = await variantsLackingStock(tx, venueId, candidates);
   const variantIds = candidates.filter((id) => !lacking.has(id));
-  if (variantIds.length > 0) await outbox.enqueue(tx, 'stock.restored', { stock_item_id: itemId, variant_ids: variantIds });
+  if (variantIds.length > 0)
+    await outbox.enqueue(tx, 'stock.restored', { stock_item_id: itemId, variant_ids: variantIds });
 }
