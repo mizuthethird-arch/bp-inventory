@@ -261,7 +261,7 @@ describe('GET /api/v1/stock/movements', () => {
 
   it.each([
     ['a bad item id', '?stock_item_id=nope'],
-    ['a bad kind', '?kind=sale'],
+    ['a bad kind', '?kind=nope'],
     ['a bad date', '?from=2026-13-40'],
     ['a bad cursor', '?cursor=%%%'],
     ['a forged cursor', `?cursor=${Buffer.from("x' OR 1=1|y").toString('base64url')}`],
