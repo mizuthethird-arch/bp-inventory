@@ -105,6 +105,7 @@ describe('product.updated', () => {
       orderStock: createOrderStock(),
       readProductName: (id) => client().readProductName(id),
       onError,
+      queue: 'inventory.events.products-test',
     });
     const catalog = createOutbox({ producer: 'catalog', venueId: BAR_PRAZA_VENUE_ID });
     await withTransaction(db.pool, async (tx) => {
