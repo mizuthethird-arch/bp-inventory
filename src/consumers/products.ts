@@ -9,6 +9,7 @@ export interface ProductsConsumerDeps {
   orderStock: OrderStock;
   readProductName: (productId: string) => Promise<string | null>;
   onError: (error: unknown) => void;
+  queue?: string;
 }
 
 /** Reads the events inventory listens to: dish names for the "used in" of stock items, and the stock of orders. */
@@ -16,7 +17,7 @@ export function consumeProducts(deps: ProductsConsumerDeps): Promise<Consumer> {
   return consume({
     broker: deps.broker,
     pool: deps.pool,
-    queue: 'inventory.events',
+    queue: deps.queue ?? 'inventory.events',
     bindings: ['product.updated', 'inventory.reserve_stock', 'inventory.release_stock'],
     handler: async (event, tx) => {
       if (event.type === 'inventory.reserve_stock') {
