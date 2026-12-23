@@ -48,8 +48,8 @@ describe('the internal routes for bp-procurement', () => {
     const items = await read('/internal/stock-items');
     expectMatchesOpenApi(items, 'inventory', 'getInternalStockItems');
     expect(items.body.items).toEqual([
-      { id: pulpo, name: 'Pulpo', unit: 'g', supplier: { id: lonxa, ...contact } },
-      { id: sal, name: 'Sal', unit: 'g', supplier: null },
+      { id: pulpo, name: 'Pulpo', unit: 'g', on_hand_milli: 0, tracking: true, supplier: { id: lonxa, ...contact } },
+      { id: sal, name: 'Sal', unit: 'g', on_hand_milli: 0, tracking: true, supplier: null },
     ]);
   });
 

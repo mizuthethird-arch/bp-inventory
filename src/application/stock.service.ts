@@ -9,11 +9,12 @@ import {
   listStockItems,
   readStockItem,
   updateStockItem,
+  type Portion,
   type StockItem,
   type StockItemData,
 } from '../infrastructure/stock-items.repository.js';
 import { hasMovements } from '../infrastructure/stock-movements.repository.js';
-import { readUsedIn } from '../infrastructure/recipes.repository.js';
+import { readPortions } from '../infrastructure/recipes.repository.js';
 import { readSupplier } from '../infrastructure/suppliers.repository.js';
 import { audit, type Actor } from './actor.js';
 
@@ -64,6 +65,11 @@ async function saveOrRefuse(write: () => Promise<void>): Promise<Refusal | null>
   }
 }
 
+function withDishes(item: StockItem, all: Map<string, Portion[]>): StockItem {
+  const portions = all.get(item.id) ?? [];
+  return { ...item, portions, used_in: portions.map((portion) => portion.dish) };
+}
+
 /** The stock items of the venue. Quantities are whole thousandths of the unit; every write is audited. */
 export function createStockService(deps: { pool: DbPool }): StockService {
   const { pool } = deps;
@@ -71,15 +77,14 @@ export function createStockService(deps: { pool: DbPool }): StockService {
   return {
     async list(venueId) {
       const items = await listStockItems(pool, venueId);
-      const usedIn = await readUsedIn(pool, venueId);
-      return items.map((item) => ({ ...item, used_in: usedIn.get(item.id) ?? [] }));
+      const portions = await readPortions(pool, venueId);
+      return items.map((item) => withDishes(item, portions));
     },
 
     async find(venueId, barcode) {
       const item = await findByBarcode(pool, venueId, barcode);
       if (item === null) return null;
-      const usedIn = await readUsedIn(pool, venueId);
-      return { ...item, used_in: usedIn.get(item.id) ?? [] };
+      return withDishes(item, await readPortions(pool, venueId));
     },
 
     create(actor, input) {

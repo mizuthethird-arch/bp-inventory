@@ -2,6 +2,12 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { isBelowMin, type StockUnit } from '../domain/stock-item.js';
 import type { Db } from './db.js';
 
+/** How much of a stock item each size of a dish takes. */
+export interface Portion {
+  dish: string;
+  quantities_milli: number[];
+}
+
 export interface StockItem {
   id: string;
   name: string;
@@ -13,6 +19,7 @@ export interface StockItem {
   supplier_id: string | null;
   barcode: string | null;
   used_in: string[];
+  portions: Portion[];
   archived_at: string | null;
   updated_at: string;
 }
@@ -42,6 +49,7 @@ function toStockItem(row: RowDataPacket): StockItem {
     supplier_id: row['supplier_id'] as string | null,
     barcode: row['barcode'] as string | null,
     used_in: [],
+    portions: [],
     archived_at: archivedAt === null ? null : archivedAt.toISOString(),
     updated_at: (row['updated_at'] as Date).toISOString(),
   };
@@ -99,10 +107,10 @@ export async function findByBarcode(db: Db, venueId: string, barcode: string): P
   return rows[0] === undefined ? null : toStockItem(rows[0]);
 }
 
-/** The items in use by name, each with how to reach its supplier. */
+/** The items in use by name, each with its quantity and how to reach its supplier. */
 export async function listItemsWithSupplier(db: Db, venueId: string) {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT i.id, i.name, i.unit, i.supplier_id, s.name AS supplier_name, s.email, s.phone
+    `SELECT i.id, i.name, i.unit, i.on_hand_milli, i.tracking, i.supplier_id, s.name AS supplier_name, s.email, s.phone
      FROM stock_items i LEFT JOIN suppliers s ON s.id = i.supplier_id
      WHERE i.venue_id = ? AND i.archived_at IS NULL
      ORDER BY i.name, i.id`,
@@ -112,6 +120,8 @@ export async function listItemsWithSupplier(db: Db, venueId: string) {
     id: String(row['id']),
     name: String(row['name']),
     unit: row['unit'] as StockUnit,
+    on_hand_milli: Number(row['on_hand_milli']),
+    tracking: Number(row['tracking']) === 1,
     supplier:
       row['supplier_id'] === null
         ? null

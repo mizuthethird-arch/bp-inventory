@@ -1,6 +1,7 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import type { StockUnit } from '../domain/stock-item.js';
 import type { Db } from './db.js';
+import type { Portion } from './stock-items.repository.js';
 
 export interface RecipeLineInput {
   variant_id: string;
@@ -56,19 +57,23 @@ export async function replaceRecipeLines(
   }
 }
 
-/** The dish names that use each stock item of the venue, by item id. */
-export async function readUsedIn(db: Db, venueId: string): Promise<Map<string, string[]>> {
+/** The dishes that use each stock item of the venue, by item id, with what each of their sizes takes. */
+export async function readPortions(db: Db, venueId: string): Promise<Map<string, Portion[]>> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT DISTINCT r.stock_item_id, p.name
+    `SELECT r.stock_item_id, p.name, r.quantity_milli
      FROM recipe_lines r JOIN product_names p ON p.product_id = r.product_id
      WHERE r.venue_id = ?
-     ORDER BY p.name`,
+     ORDER BY p.name, r.product_id, r.quantity_milli DESC`,
     [venueId],
   );
-  const usedIn = new Map<string, string[]>();
+  const portions = new Map<string, Portion[]>();
   for (const row of rows) {
     const id = String(row['stock_item_id']);
-    usedIn.set(id, [...(usedIn.get(id) ?? []), String(row['name'])]);
+    const ofItem = portions.get(id) ?? [];
+    const dish = ofItem.find((portion) => portion.dish === row['name']);
+    if (dish) dish.quantities_milli.push(Number(row['quantity_milli']));
+    else ofItem.push({ dish: String(row['name']), quantities_milli: [Number(row['quantity_milli'])] });
+    portions.set(id, ofItem);
   }
-  return usedIn;
+  return portions;
 }
