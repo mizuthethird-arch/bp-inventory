@@ -61,6 +61,7 @@ describe('POST /api/v1/stock/items', () => {
       tracking: true,
       supplier_id: null,
       used_in: [],
+      portions: [],
       archived_at: null,
     });
     const [entry] = await audits();

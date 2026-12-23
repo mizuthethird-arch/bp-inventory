@@ -231,6 +231,20 @@ describe('GET /api/v1/stock used_in', () => {
     expect(usedIn).toEqual({ 'Patata gallega': ['Pulpo á feira', 'Tortilla'], 'Pulpo cocido': ['Pulpo á feira'] });
   });
 
+  it('says how much each size of a dish takes, the biggest first', async () => {
+    const pulpo = await addItem('Pulpo cocido');
+    await save({
+      product_name: 'Pulpo á feira',
+      lines: [
+        { variant_id: MEDIA, stock_item_id: pulpo, quantity_milli: 130_000 },
+        { variant_id: RACION, stock_item_id: pulpo, quantity_milli: 250_000 },
+      ],
+    });
+    const res = await asStaff(app(), 'get', '/api/v1/stock', adjuster);
+    expectMatchesOpenApi(res, 'inventory', 'getStock');
+    expect(res.body.items[0].portions).toEqual([{ dish: 'Pulpo á feira', quantities_milli: [250_000, 130_000] }]);
+  });
+
   it('drops a dish the catalog no longer shows', async () => {
     const pulpo = await addItem('Pulpo cocido');
     await save({ product_name: 'Pulpo', lines: [{ variant_id: RACION, stock_item_id: pulpo, quantity_milli: 1 }] });
