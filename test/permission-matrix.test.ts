@@ -15,7 +15,7 @@ import { createShoppingListService } from '../src/application/shopping-list.serv
 import { createStockService } from '../src/application/stock.service.js';
 import { createSuppliersService } from '../src/application/suppliers.service.js';
 import { createOpsClient } from '../src/infrastructure/ops-client.js';
-import { broker, ORIGIN } from './helpers.js';
+import { broker, ORIGIN, VENUE_ID } from './helpers.js';
 
 const pool = { query: () => Promise.resolve([[{ ok: 1 }], []]) } as unknown as DbPool;
 
@@ -37,6 +37,7 @@ beforeAll(async () => {
     recipes: createRecipesService({ pool }),
     shoppingList: createShoppingListService({ pool, ops: createOpsClient({ opsUrl: 'http://127.0.0.1:9' }) }),
     auth,
+    venueId: VENUE_ID,
     staffCookie: 'bp_staff',
     csrfCookie: 'bp_csrf',
     csrfAllowedOrigins: [ORIGIN],

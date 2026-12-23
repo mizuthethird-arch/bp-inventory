@@ -11,6 +11,7 @@ import {
 } from '@barpraza/testing';
 import type { RowDataPacket } from 'mysql2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMovementsService } from '../src/application/movements.service.js';
 import { createOrderStock } from '../src/application/order-stock.service.js';
 import { consumeProducts } from '../src/consumers/products.js';
 import { createCatalogClient } from '../src/infrastructure/catalog-client.js';
@@ -103,6 +104,7 @@ describe('product.updated', () => {
       broker,
       pool: db.pool,
       orderStock: createOrderStock(),
+      movements: createMovementsService({ pool: db.pool }),
       readProductName: (id) => client().readProductName(id),
       onError,
       queue: 'inventory.events.products-test',

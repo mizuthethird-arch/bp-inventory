@@ -30,10 +30,12 @@ valkey.on('error', (error) => logger.error({ err: error }, 'valkey failed'));
 const relay = createRelay({ pool, broker, onError: (error) => logger.error({ err: error }, 'outbox relay failed') });
 relay.start();
 const catalog = createCatalogClient({ catalogUrl: config.CATALOG_URL });
+const movements = createMovementsService({ pool });
 const products = await consumeProducts({
   broker,
   pool,
   orderStock: createOrderStock(),
+  movements,
   readProductName: (id) => catalog.readProductName(id),
   onError: (error) => logger.error({ err: error }, 'product.updated failed'),
 });
@@ -44,11 +46,12 @@ const app = buildApp({
   logger,
   broker,
   stock: createStockService({ pool }),
-  movements: createMovementsService({ pool }),
+  movements,
   counts: createCountsService({ pool }),
   suppliers: createSuppliersService({ pool }),
   recipes: createRecipesService({ pool }),
   shoppingList: createShoppingListService({ pool, ops: createOpsClient({ opsUrl: config.OPS_URL }) }),
+  venueId: config.VENUE_ID,
   auth: createAuth({
     jwksUrl: config.JWKS_URL,
     issuer: config.JWT_ISSUER,

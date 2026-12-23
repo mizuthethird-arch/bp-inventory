@@ -7,7 +7,7 @@ import {
   type RecipeLineInput,
 } from '../infrastructure/recipes.repository.js';
 import { readStockItem } from '../infrastructure/stock-items.repository.js';
-import { audit, type Actor } from './actor.js';
+import { audit, outboxOf, type Actor } from './actor.js';
 
 export interface Recipe {
   product_id: string;
@@ -49,6 +49,7 @@ export function createRecipesService(deps: { pool: DbPool }): RecipesService {
           entityId: productId,
           data: { before: JSON.stringify(before), after: JSON.stringify(after) },
         });
+        await outboxOf(actor.venueId).enqueue(tx, 'recipe.updated', { product_id: productId });
         return { product_id: productId, lines: after };
       });
     },

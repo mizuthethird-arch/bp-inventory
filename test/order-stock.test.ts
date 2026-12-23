@@ -11,6 +11,7 @@ import {
 import type { RowDataPacket } from 'mysql2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announceAvailability } from '../src/application/availability.js';
+import { createMovementsService } from '../src/application/movements.service.js';
 import { createOrderStock } from '../src/application/order-stock.service.js';
 import { consumeProducts } from '../src/consumers/products.js';
 
@@ -202,6 +203,7 @@ describe('inventory.reserve_stock and inventory.release_stock', () => {
       broker,
       pool: db.pool,
       orderStock,
+      movements: createMovementsService({ pool: db.pool }),
       readProductName: () => Promise.resolve(null),
       onError,
     });
@@ -222,6 +224,56 @@ describe('inventory.reserve_stock and inventory.release_stock', () => {
     await vi.waitFor(async () => expect(await level(PULPO)).toBe(500_000), { timeout: 10_000 });
     expect(onError).not.toHaveBeenCalled();
     await relay.stop();
+    await consumer.stop();
+    await broker.close();
+  });
+});
+
+describe('goods.received', () => {
+  it('adds what a purchase order brought to the stock once, and leaves alone items that are gone or not tracked', async () => {
+    const onError = vi.fn();
+    const broker: Broker = createBroker(rabbit.url, { declareExchanges: true });
+    const consumer = await consumeProducts({
+      broker,
+      pool: db.pool,
+      orderStock,
+      movements: createMovementsService({ pool: db.pool }),
+      readProductName: () => Promise.resolve(null),
+      onError,
+    });
+    const event = {
+      id: randomUUID(),
+      type: 'goods.received',
+      occurred_at: new Date().toISOString(),
+      producer: 'procurement',
+      venue_id: VENUE,
+      data: {
+        po_id: randomUUID(),
+        po_number: 12,
+        staff_id: randomUUID(),
+        staff_name: 'Uxía',
+        lines: [
+          { stock_item_id: randomUUID(), quantity_milli: 1_000 },
+          { stock_item_id: SERVILLETAS, quantity_milli: 1_000 },
+          { stock_item_id: PULPO, quantity_milli: 2_000_000 },
+        ],
+      },
+    };
+    const channel = await broker.confirmChannel();
+    for (let times = 0; times < 2; times += 1) {
+      channel.publish('bp.events', event.type, Buffer.from(JSON.stringify(event)), { messageId: event.id });
+    }
+    await channel.waitForConfirms();
+    await channel.close();
+    await vi.waitFor(async () => expect(await level(PULPO)).toBe(2_500_000), { timeout: 10_000 });
+    expect(await level(SERVILLETAS)).toBe(0);
+    const [movements] = await db.pool.query<RowDataPacket[]>(
+      'SELECT kind, delta_milli, note, staff_name FROM stock_movements',
+    );
+    expect(movements).toEqual([
+      { kind: 'in', delta_milli: 2_000_000, note: 'Pedido de compra n.º 12', staff_name: 'Uxía' },
+    ]);
+    expect(onError).not.toHaveBeenCalled();
     await consumer.stop();
     await broker.close();
   });

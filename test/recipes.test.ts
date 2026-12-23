@@ -239,3 +239,11 @@ describe('GET /api/v1/stock used_in', () => {
     expect(res.body.items[0].used_in).toEqual([]);
   });
 });
+
+describe('recipe.updated', () => {
+  it('is published when a recipe is saved', async () => {
+    await save({ product_name: 'Pulpo', lines: [] });
+    const [rows] = await db.pool.query<RowDataPacket[]>("SELECT payload FROM outbox WHERE type = 'recipe.updated'");
+    expect(rows.map((row) => (row['payload'] as { data: unknown }).data)).toEqual([{ product_id: PRODUCT }]);
+  });
+});

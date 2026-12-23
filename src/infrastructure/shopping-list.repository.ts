@@ -10,6 +10,7 @@ export interface ShoppingListLine {
   min_level_milli: number;
   quantity_milli: number;
   bought: boolean;
+  supplier_id: string | null;
   supplier_name: string | null;
 }
 
@@ -35,7 +36,7 @@ export async function listShoppingLines(db: Db, venueId: string): Promise<Shoppi
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT i.id, i.name, i.unit, i.on_hand_milli, i.min_level_milli,
             COALESCE(l.quantity_milli, i.min_level_milli - i.on_hand_milli) AS quantity_milli,
-            COALESCE(l.bought, 0) AS bought, s.name AS supplier_name
+            COALESCE(l.bought, 0) AS bought, i.supplier_id, s.name AS supplier_name
      FROM stock_items i
      LEFT JOIN shopping_list_lines l ON l.stock_item_id = i.id
      LEFT JOIN suppliers s ON s.id = i.supplier_id
@@ -51,6 +52,7 @@ export async function listShoppingLines(db: Db, venueId: string): Promise<Shoppi
     min_level_milli: Number(row['min_level_milli']),
     quantity_milli: Number(row['quantity_milli']),
     bought: Number(row['bought']) === 1,
+    supplier_id: row['supplier_id'] as string | null,
     supplier_name: row['supplier_name'] === null ? null : String(row['supplier_name']),
   }));
 }
