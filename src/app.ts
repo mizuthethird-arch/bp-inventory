@@ -9,6 +9,7 @@ import type { StockService } from './application/stock.service.js';
 import type { SuppliersService } from './application/suppliers.service.js';
 import { registerCountRoutes } from './http/counts.js';
 import { createGuards, type GuardDeps } from './http/guards.js';
+import { registerInternalRoutes } from './http/internal.js';
 import { registerMovementRoutes } from './http/movements.js';
 import { registerRecipeRoutes } from './http/recipes.js';
 import { registerShoppingListRoutes } from './http/shopping-list.js';
@@ -26,6 +27,8 @@ export interface AppDeps extends GuardDeps {
   suppliers: SuppliersService;
   recipes: RecipesService;
   shoppingList: ShoppingListService;
+  /** The venue the internal routes answer for. */
+  venueId: string;
 }
 
 /** Builds bp-inventory: the health routes of service-kit (/readyz checks MySQL and RabbitMQ), stock items, movements, counts, suppliers, recipes and the shopping list. */
@@ -43,6 +46,7 @@ export function buildApp(deps: AppDeps): Express {
       registerSupplierRoutes(app, { service: deps.suppliers, guards });
       registerRecipeRoutes(app, { service: deps.recipes, guards });
       registerShoppingListRoutes(app, { service: deps.shoppingList, guards });
+      registerInternalRoutes(app, deps);
     },
   });
 }

@@ -49,6 +49,14 @@ export async function startIdentity() {
         .setSubject('user-1')
         .setExpirationTime('10m')
         .sign(privateKey),
+    signService: (scope: string) =>
+      new SignJWT({ scope })
+        .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
+        .setIssuer(ISSUER)
+        .setAudience('service')
+        .setSubject('procurement')
+        .setExpirationTime('5m')
+        .sign(privateKey),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
@@ -69,6 +77,7 @@ export function testApp(identity: Identity, pool: DbPool, opsUrl = 'http://127.0
     recipes: createRecipesService({ pool }),
     shoppingList: createShoppingListService({ pool, ops: createOpsClient({ opsUrl }) }),
     auth: identity.auth,
+    venueId: VENUE_ID,
     staffCookie: '__Host-bp_s_at',
     csrfCookie: '__Host-bp_csrf',
     csrfAllowedOrigins: [ORIGIN],

@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { withTransaction, type DbPool } from '@barpraza/service-kit';
 import type { PoolConnection } from 'mysql2/promise';
 import { canChangeUnit, type StockUnit } from '../domain/stock-item.js';
-import { isDuplicate } from '../infrastructure/db.js';
+import { isDuplicate, repeats } from '../infrastructure/db.js';
 import {
+  findByBarcode,
   insertStockItem,
   listStockItems,
   readStockItem,
@@ -30,13 +31,16 @@ export interface StockItemChange {
   min_level_milli?: number | undefined;
   tracking?: boolean | undefined;
   supplier_id?: string | null | undefined;
+  barcode?: string | null | undefined;
   archived?: boolean | undefined;
 }
 
-export type Refusal = { conflict: 'duplicate_name' | 'unit_locked' } | { invalid: string };
+export type Refusal = { conflict: 'duplicate_name' | 'duplicate_barcode' | 'unit_locked' } | { invalid: string };
 
 export interface StockService {
   list(venueId: string): Promise<StockItem[]>;
+  /** The item of a scanned barcode, or null when no item in use has it. */
+  find(venueId: string, barcode: string): Promise<StockItem | null>;
   create(actor: Actor, input: NewStockItem): Promise<StockItem | Refusal>;
   change(actor: Actor, id: string, input: StockItemChange): Promise<StockItem | Refusal | null>;
 }
@@ -48,12 +52,13 @@ async function supplierExists(tx: PoolConnection, venueId: string, id: string | 
   return id == null || (await readSupplier(tx, venueId, id)) !== null;
 }
 
-/** Writes the change, turning a name already in use into a duplicate_name refusal. */
+/** Writes the change, turning a name or a barcode already in use into a refusal. */
 async function saveOrRefuse(write: () => Promise<void>): Promise<Refusal | null> {
   try {
     await write();
     return null;
   } catch (error) {
+    if (repeats(error, 'uq_stock_items_barcode')) return { conflict: 'duplicate_barcode' };
     if (isDuplicate(error)) return duplicate;
     throw error;
   }
@@ -70,11 +75,18 @@ export function createStockService(deps: { pool: DbPool }): StockService {
       return items.map((item) => ({ ...item, used_in: usedIn.get(item.id) ?? [] }));
     },
 
+    async find(venueId, barcode) {
+      const item = await findByBarcode(pool, venueId, barcode);
+      if (item === null) return null;
+      const usedIn = await readUsedIn(pool, venueId);
+      return { ...item, used_in: usedIn.get(item.id) ?? [] };
+    },
+
     create(actor, input) {
       return withTransaction(pool, async (tx) => {
         if (!(await supplierExists(tx, actor.venueId, input.supplier_id))) return unknownSupplier;
         const id = randomUUID();
-        const data: StockItemData = { ...input, archived_at: null };
+        const data: StockItemData = { ...input, barcode: null, archived_at: null };
         const refused = await saveOrRefuse(() => insertStockItem(tx, actor.venueId, id, data));
         if (refused !== null) return refused;
         const after = (await readStockItem(tx, actor.venueId, id)) as StockItem;
@@ -127,6 +139,7 @@ function merge(before: StockItem, input: StockItemChange): StockItemData {
     min_level_milli: input.min_level_milli ?? before.min_level_milli,
     tracking: input.tracking ?? before.tracking,
     supplier_id: input.supplier_id === undefined ? before.supplier_id : input.supplier_id,
+    barcode: input.barcode === undefined ? before.barcode : input.barcode,
     archived_at: archivedAt,
   };
 }

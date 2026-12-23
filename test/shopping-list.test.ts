@@ -90,6 +90,7 @@ describe('GET /api/v1/shopping-list', () => {
         min_level_milli: 2_000,
         quantity_milli: 2_000,
         bought: false,
+        supplier_id: lonxas,
         supplier_name: 'Lonxa de Vigo',
       },
       {
@@ -100,6 +101,7 @@ describe('GET /api/v1/shopping-list', () => {
         min_level_milli: 5_000,
         quantity_milli: 4_000,
         bought: false,
+        supplier_id: lonxas,
         supplier_name: 'Lonxa de Vigo',
       },
       {
@@ -110,6 +112,7 @@ describe('GET /api/v1/shopping-list', () => {
         min_level_milli: 4_000,
         quantity_milli: 1_000,
         bought: false,
+        supplier_id: null,
         supplier_name: null,
       },
     ]);

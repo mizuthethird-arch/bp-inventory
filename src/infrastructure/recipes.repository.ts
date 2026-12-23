@@ -31,6 +31,15 @@ export async function listRecipeLines(db: Db, venueId: string, productId: string
   }));
 }
 
+/** The recipe lines of every dish of the venue. */
+export async function listAllRecipeLines(db: Db, venueId: string): Promise<RecipeLineInput[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    'SELECT variant_id, stock_item_id, quantity_milli FROM recipe_lines WHERE venue_id = ? ORDER BY variant_id, stock_item_id',
+    [venueId],
+  );
+  return rows as RecipeLineInput[];
+}
+
 /** Replaces every recipe line of a dish in this venue. */
 export async function replaceRecipeLines(
   db: Db,

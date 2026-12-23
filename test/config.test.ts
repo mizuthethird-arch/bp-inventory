@@ -21,6 +21,7 @@ describe('loadInventoryConfig', () => {
     const config = loadInventoryConfig(base);
     expect(config.CSRF_ALLOWED_ORIGINS).toEqual(['https://bp.localhost', 'https://admin.localhost']);
     expect(config.STAFF_COOKIE).toBe('__Host-bp_s_at');
+    expect(config.VENUE_ID).toBe('11111111-1111-1111-1111-111111111111');
   });
 
   it('refuses a missing bp-ops URL', () => {

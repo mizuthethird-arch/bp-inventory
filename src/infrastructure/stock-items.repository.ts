@@ -11,6 +11,7 @@ export interface StockItem {
   below_min: boolean;
   tracking: boolean;
   supplier_id: string | null;
+  barcode: string | null;
   used_in: string[];
   archived_at: string | null;
   updated_at: string;
@@ -22,6 +23,7 @@ export interface StockItemData {
   min_level_milli: number;
   tracking: boolean;
   supplier_id: string | null;
+  barcode: string | null;
   archived_at: Date | null;
 }
 
@@ -38,6 +40,7 @@ function toStockItem(row: RowDataPacket): StockItem {
     below_min: isBelowMin(onHand, minLevel),
     tracking: Number(row['tracking']) === 1,
     supplier_id: row['supplier_id'] as string | null,
+    barcode: row['barcode'] as string | null,
     used_in: [],
     archived_at: archivedAt === null ? null : archivedAt.toISOString(),
     updated_at: (row['updated_at'] as Date).toISOString(),
@@ -54,9 +57,20 @@ export async function insertStockItem(db: Db, venueId: string, id: string, data:
 
 export async function updateStockItem(db: Db, venueId: string, id: string, data: StockItemData): Promise<void> {
   await db.query(
-    `UPDATE stock_items SET name = ?, unit = ?, min_level_milli = ?, tracking = ?, supplier_id = ?, archived_at = ?
+    `UPDATE stock_items SET name = ?, unit = ?, min_level_milli = ?, tracking = ?, supplier_id = ?,
+       barcode = ?, archived_at = ?
      WHERE venue_id = ? AND id = ?`,
-    [data.name, data.unit, data.min_level_milli, data.tracking, data.supplier_id, data.archived_at, venueId, id],
+    [
+      data.name,
+      data.unit,
+      data.min_level_milli,
+      data.tracking,
+      data.supplier_id,
+      data.barcode,
+      data.archived_at,
+      venueId,
+      id,
+    ],
   );
 }
 
@@ -74,4 +88,38 @@ export async function listStockItems(db: Db, venueId: string): Promise<StockItem
     [venueId],
   );
   return rows.map(toStockItem);
+}
+
+/** The item in use that has this barcode, or null. */
+export async function findByBarcode(db: Db, venueId: string, barcode: string): Promise<StockItem | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    'SELECT * FROM stock_items WHERE venue_id = ? AND barcode = ? AND archived_at IS NULL',
+    [venueId, barcode],
+  );
+  return rows[0] === undefined ? null : toStockItem(rows[0]);
+}
+
+/** The items in use by name, each with how to reach its supplier. */
+export async function listItemsWithSupplier(db: Db, venueId: string) {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT i.id, i.name, i.unit, i.supplier_id, s.name AS supplier_name, s.email, s.phone
+     FROM stock_items i LEFT JOIN suppliers s ON s.id = i.supplier_id
+     WHERE i.venue_id = ? AND i.archived_at IS NULL
+     ORDER BY i.name, i.id`,
+    [venueId],
+  );
+  return rows.map((row) => ({
+    id: String(row['id']),
+    name: String(row['name']),
+    unit: row['unit'] as StockUnit,
+    supplier:
+      row['supplier_id'] === null
+        ? null
+        : {
+            id: String(row['supplier_id']),
+            name: String(row['supplier_name']),
+            email: row['email'] as string | null,
+            phone: row['phone'] as string | null,
+          },
+  }));
 }

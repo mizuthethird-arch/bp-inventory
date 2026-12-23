@@ -3,7 +3,7 @@ import type { RequestHandler } from 'express';
 import { requireCsrf } from './csrf.js';
 
 export interface GuardDeps {
-  auth: Pick<ReturnType<typeof createAuth>, 'requireStaff'>;
+  auth: Pick<ReturnType<typeof createAuth>, 'requireStaff' | 'requireService'>;
   staffCookie: string;
   csrfCookie: string;
   csrfAllowedOrigins: readonly string[];
